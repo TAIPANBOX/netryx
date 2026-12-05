@@ -317,5 +317,15 @@ printf '\nlog "\320\277\320\265\321\200\320\265\320\262\321\226\321\200\320\272\
 red   "english-only, Cyrillic in a test script's output" sh scripts/english-only.sh "$work/eng/house"
 red   "english-only, subject missing" sh scripts/english-only.sh "$work/eng/none"
 
+# ---- gate: the console's own TLS is 1.3 only ----------------------------------
+# The planted fault is the old setting, TLS 1.2 as the floor: the test that a
+# 1.2-only client is refused must go red on it, and stay green on the real tree.
+green "tls13-only, real tree" go test -count=1 -run 'TestTheConsoleRefusesATLS12Client|TestTheConsoleNegotiatesTLS13WithTheHybridKeyExchange' ./cmd/netryx
+cp cmd/netryx/console.go "$work/console.go.bak"
+sed -i.sedbak 's/MinVersion: tls.VersionTLS13}/MinVersion: tls.VersionTLS12}/' cmd/netryx/console.go && rm -f cmd/netryx/console.go.sedbak
+cmp -s cmd/netryx/console.go "$work/console.go.bak" && { echo "TOOTHLESS: the planted TLS 1.2 floor was not planted"; fails=$((fails + 1)); }
+red "tls13-only, a TLS 1.2 floor" go test -count=1 -run 'TestTheConsoleRefusesATLS12Client' ./cmd/netryx
+cp "$work/console.go.bak" cmd/netryx/console.go
+
 [ "$fails" -eq 0 ] || { echo "$fails gate(s) without teeth"; exit 1; }
 echo "every gate went red on its own fault and stayed green on a good tree"
