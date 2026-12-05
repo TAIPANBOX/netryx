@@ -486,6 +486,16 @@ enforced, and that is a debt rather than a decision.
   `TestASilentConnectionIsLetGo`, `TestRunningOutOfDescriptorsDoesNotCloseThePort`; @measured netryx-lab 2026-11-22: own certificate
   made, https on :8788, plain http from the router 200, to the LAN address 308, a
   foreign Host 421)
+- **The console's own TLS is 1.3 only.** Both ends are ours (a browser and the
+  router), so a 1.2 client is refused, which keeps an active attacker from
+  talking the hybrid X25519MLKEM768 that Go offers by default down to a
+  classical key exchange; `CurvePreferences` is never set. netryx's own clients
+  of non-Go peers are not covered and stay as they are: rpcd behind uhttpd on
+  loopback (`internal/auth/rpc.go`), Telegram and the favicon sites.
+  (test: `TestTheConsoleRefusesATLS12Client`,
+  `TestTheConsoleNegotiatesTLS13WithTheHybridKeyExchange`; gate: the same two
+  tests, planted with `MinVersion: tls.VersionTLS12` in
+  `scripts/gates-have-teeth.sh`)
 - **A session nobody uses ends**: the page sends the seconds since a person
   last used it (`X-Netryx-Activity`: mouse, key, focus, the tab shown) with
   every request, a change counts as use only with the session's token, and a session with no use for

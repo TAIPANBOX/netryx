@@ -172,7 +172,9 @@ The console signs you in with your LuCI account; there is no password of its own
   better choice. The console then speaks https, with uhttpd's certificate
   when the router has one (`/etc/uhttpd.crt`, the one LuCI over https uses) and otherwise a
   self-signed certificate of its own, made once and kept in `/etc/netryx/console.crt` (ECDSA
-  P-256, the key readable by root only). Plain http to the same port is sent to https
+  P-256, the key readable by root only). The console accepts TLS 1.3 only (every current browser
+  speaks it), which keeps the hybrid post-quantum key exchange X25519MLKEM768 that Go offers by
+  default from being talked down to a classical one. Plain http to the same port is sent to https
   (`option http_redirect '0'` refuses it instead). No HSTS is sent: the console is usually
   reached by IP address.
 - **Through an SSH tunnel.** By default the console listens on `127.0.0.1:8788` only:

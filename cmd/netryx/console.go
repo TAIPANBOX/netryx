@@ -1910,7 +1910,10 @@ func loadKeyPair(certFile, keyFile string) (tls.Certificate, error) {
 // uhttpd's certificate and key when both files exist, otherwise, with ownDir
 // set, a certificate of its own made there once (ownPair). Nil on loopback
 // (the SSH tunnel stays plain http) and when neither can be had; the login
-// form then says the password crosses the house network unencrypted.
+// form then says the password crosses the house network unencrypted. TLS 1.3
+// only: both ends are ours (a browser and the router), and 1.2 would let an
+// active attacker pick a classical key exchange over the hybrid X25519MLKEM768
+// that Go offers by default (CurvePreferences is left alone on purpose).
 func tlsFor(listen, certFile, keyFile, ownDir string) *tls.Config {
 	if loopbackListen(listen) {
 		return nil
@@ -1934,7 +1937,7 @@ func tlsFor(listen, certFile, keyFile, ownDir string) *tls.Config {
 		log.Printf("certificate %s with key %s cannot be read (%v): the console runs unencrypted", certFile, keyFile, err)
 		return nil
 	}
-	return &tls.Config{Certificates: []tls.Certificate{c}, MinVersion: tls.VersionTLS12}
+	return &tls.Config{Certificates: []tls.Certificate{c}, MinVersion: tls.VersionTLS13}
 }
 
 // newGate is the login gate serve puts in front of the console: the house

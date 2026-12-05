@@ -97,6 +97,14 @@ Feature: the console is opened from LuCI without a second login, and over https
     # -> TestUhttpdsPairIsPreferred
     # -> TestTheLoopbackTunnelStaysPlain
 
+  Scenario: the console accepts TLS 1.3 only
+    Given the console speaks https on a house-side address
+    When a client that offers only TLS 1.2 connects
+    Then the handshake is refused
+    And a client that offers TLS 1.3 gets through with the hybrid key exchange X25519MLKEM768
+    # -> TestTheConsoleRefusesATLS12Client
+    # -> TestTheConsoleNegotiatesTLS13WithTheHybridKeyExchange
+
   Scenario: plain http to the https port is sent to https
     Given the console speaks https on a port
     When plain http arrives on that port from the house

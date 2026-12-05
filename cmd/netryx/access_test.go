@@ -6,6 +6,7 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
@@ -347,8 +348,8 @@ func TestUhttpdsOwnCertificateIsServed(t *testing.T) {
 		}
 	}
 	crt, key := good[0].cert, good[0].key
-	if c := tlsFor("192.168.1.1:8788", crt, key, ""); c == nil || len(c.Certificates) != 1 || c.MinVersion < 0x0303 {
-		t.Errorf("a house address with uhttpd's pair is served over TLS 1.2+: %+v", c)
+	if c := tlsFor("192.168.1.1:8788", crt, key, ""); c == nil || len(c.Certificates) != 1 || c.MinVersion != tls.VersionTLS13 {
+		t.Errorf("a house address with uhttpd's pair is served over TLS 1.3 only: %+v", c)
 	}
 	if c := tlsFor("127.0.0.1:8788", crt, key, ""); c != nil {
 		t.Error("loopback stays plain http")
