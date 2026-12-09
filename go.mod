@@ -2,7 +2,7 @@ module netryx
 
 go 1.27
 
-toolchain go1.27.2
+toolchain go1.27.5
 
 require (
 	golang.org/x/net v0.65.0
