@@ -253,7 +253,24 @@ a case in `scripts/gates-have-teeth.sh` that plants its own fault and requires t
 scenarios in `features/` are bound both ways to named tests by `scripts/scenarios-bound.sh`. The
 invariants and the test that holds each one are listed in [CLAUDE.md](CLAUDE.md).
 
+## The OpenWrt family
+
+Packages that run on the OpenWrt router itself. Each works alone.
+
+- [hermes-openwrt](https://github.com/TAIPANBOX/hermes-openwrt): Hermes Agent as a native OpenWrt
+  service, no Docker, with a LuCI page and Telegram.
+- [openwrt-mcp](https://github.com/TAIPANBOX/openwrt-mcp): an MCP server on the router: sixteen
+  tools under standing policies, and config changes that roll back unless confirmed.
+- [openwrt-llm-gateway](https://github.com/TAIPANBOX/openwrt-llm-gateway): the house's model servers
+  behind one name on the router, with a key per device.
+- [rollcall](https://github.com/TAIPANBOX/rollcall): the routers of one site watch each other and
+  report an outage through whichever of them is still online.
+- [netryx](https://github.com/TAIPANBOX/netryx): a home network console: which device went where,
+  and rules, time limits and quarantine for it.
+
 ## License
+
+To report a vulnerability: [SECURITY.md](SECURITY.md).
 
 MIT, see [LICENSE](LICENSE). The data files a package carries come with their own licences in
 `/usr/share/netryx/NOTICE`: the address table from iptoasn.com (public domain), the IEEE vendor
