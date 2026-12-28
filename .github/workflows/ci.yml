@@ -123,6 +123,8 @@ jobs:
         run: sh scripts/scenarios-bound.sh
       - name: everything a person reads is English
         run: sh scripts/english-only.sh
+      - name: CLAUDE.md is an index of the promises, whose texts are docs/promises
+        run: sh scripts/promises-are-indexed.sh
       # Runs every gate red on its own planted fault and green on this tree,
       # the memory, flash and journal budgets under their heavy profiles
       # included.

@@ -2,7 +2,7 @@
 
 package daily
 
-// The measurement behind the daily file's figures in CLAUDE.md: 31 days of
+// The measurement behind the daily file's figures in docs/promises/daily-file.md: 31 days of
 // files for 64 busy devices, what one day costs the flash and what the 30
 // days kept cost the heap once loaded. scripts/flash-budget.sh runs it:
 //

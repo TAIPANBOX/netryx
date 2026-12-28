@@ -2,7 +2,7 @@
 
 package rollup
 
-// The heavy-profile measurement behind the flash figure in CLAUDE.md. It
+// The heavy-profile measurement behind the flash figure in docs/promises/consoles-history.md. It
 // builds 31 days of a busy house, so it runs on forge, not in the suite:
 //
 //	scripts/forge.sh go test -tags heavyprofile -run TestHeavyProfile -v ./internal/rollup/
