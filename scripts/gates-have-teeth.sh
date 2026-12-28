@@ -317,6 +317,43 @@ printf '\nlog "\320\277\320\265\321\200\320\265\320\262\321\226\321\200\320\272\
 red   "english-only, Cyrillic in a test script's output" sh scripts/english-only.sh "$work/eng/house"
 red   "english-only, subject missing" sh scripts/english-only.sh "$work/eng/none"
 
+# ---- gate: CLAUDE.md is an index of docs/promises -----------------------------
+# Each fault is planted in a copy. redfor also reads the reason, so a gate that
+# goes red for something else does not count as having caught the fault.
+redfor() { # redfor <name> <text the output must hold>
+	if sh scripts/promises-are-indexed.sh "$work/idx" >"$work/out" 2>&1; then
+		echo "TOOTHLESS: $1 stayed green on a planted fault"; fails=$((fails + 1))
+	elif ! grep -qF -- "$2" "$work/out"; then
+		echo "WRONG REASON: $1:"; sed 's/^/    /' "$work/out"; fails=$((fails + 1))
+	else
+		echo "ok (red on fault): $1"
+	fi
+	idxcopy
+}
+idxcopy() {
+	rm -rf "$work/idx"; mkdir -p "$work/idx/docs"
+	cp CLAUDE.md "$work/idx/"; cp -R docs/promises "$work/idx/docs/"
+}
+green "promises-are-indexed, real tree" sh scripts/promises-are-indexed.sh
+idxcopy
+printf '%s\n' '- **A promise nobody listed.** (not enforced)' >>"$work/idx/docs/promises/dns.md"
+redfor "promises-are-indexed, an invariant CLAUDE.md does not list" "does not list: A promise nobody listed."
+printf '# The promise about nothing\n\n- **Nothing holds.**\n' >"$work/idx/docs/promises/nothing.md"
+redfor "promises-are-indexed, a file CLAUDE.md does not name" "docs/promises/nothing.md is not listed"
+rm "$work/idx/docs/promises/dns.md"
+redfor "promises-are-indexed, a listed file that is gone" "docs/promises/dns.md, which does not exist"
+sed -i.sedbak 's/^# The promise about DNS$/# The promise about names/' "$work/idx/docs/promises/dns.md"
+redfor "promises-are-indexed, a heading that differs" 'is headed "The promise about names"'
+sed -i.sedbak 's/^- Forced DNS sends/- Forced DNS may send/' "$work/idx/CLAUDE.md"
+redfor "promises-are-indexed, opening words that differ" "does not hold: Forced DNS may send"
+awk 'BEGIN { for (i = 0; i < 3400; i++) printf "a long rule " }' >>"$work/idx/CLAUDE.md"
+redfor "promises-are-indexed, CLAUDE.md over its ceiling" "over its ceiling"
+sed -i.sedbak 's/^## The promises$/## The rules/' "$work/idx/CLAUDE.md"
+redfor "promises-are-indexed, the list is gone" "measured nothing"
+sed -i.sedbak 's/^- Forced DNS sends/- Forced DNS always sends/' "$work/idx/CLAUDE.md"
+sed -i.sedbak 's/^- \*\*Forced DNS sends/- **Forced DNS always sends/' "$work/idx/docs/promises/dns.md"
+green "promises-are-indexed, opening words changed in both" sh scripts/promises-are-indexed.sh "$work/idx"
+
 # ---- gate: the console's own TLS is 1.3 only ----------------------------------
 # The planted fault is the old setting, TLS 1.2 as the floor: the test that a
 # 1.2-only client is refused must go red on it, and stay green on the real tree.

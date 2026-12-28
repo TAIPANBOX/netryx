@@ -251,7 +251,8 @@ build from the same script (`build.sh` maps the OpenWrt name to Go's).
 Every test is run against the broken code first and must fail there. Every gate in `scripts/` has
 a case in `scripts/gates-have-teeth.sh` that plants its own fault and requires the failure, and the
 scenarios in `features/` are bound both ways to named tests by `scripts/scenarios-bound.sh`. The
-invariants and the test that holds each one are listed in [CLAUDE.md](CLAUDE.md).
+invariants are listed in [CLAUDE.md](CLAUDE.md); [docs/promises](docs/promises)
+holds the text of each and the test that holds it.
 
 ## The OpenWrt family
 
