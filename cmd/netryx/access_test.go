@@ -419,7 +419,22 @@ func TestRPCComingBackClosesTheLoopbackDoor(t *testing.T) {
 	}
 	// Still down at the next period: the door stays as it is.
 	send()
-	send() // the second send waits until the first probe is done
+	send()
+	// The prober asks for its next period only after a probe is done, so the
+	// third ask says both probes ended while rpcd was still down. Without this
+	// wait the second probe could see rpcd back and end the prober, and the
+	// send below would find nobody.
+	asks := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(periods)
+	}
+	for i := 0; i < 400 && asks() < 3; i++ {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if n := asks(); n != 3 {
+		t.Fatalf("two failed probes: the prober asked for %d periods, want 3", n)
+	}
 	if !g.NoRPC() {
 		t.Fatal("a probe that failed cleared the no-rpcd state")
 	}
