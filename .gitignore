@@ -15,3 +15,6 @@ internal/web/dist/*
 
 # Execution workspace of the plan runner (ledger, briefs, reports).
 .superpowers/
+
+# Finder view settings: a file macOS writes, never part of the project.
+.DS_Store
