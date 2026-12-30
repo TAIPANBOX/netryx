@@ -12,6 +12,7 @@ tree=${1:?usage: package-sane.sh <tree-dir> <package-file>}
 pkg=${2:?usage: package-sane.sh <tree-dir> <package-file>}
 
 fail() { echo "$1" >&2; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
 
 [ -d "$tree" ] || fail "no package tree: $tree"
 [ -f "$pkg" ] || fail "no package file: $pkg"
@@ -74,6 +75,22 @@ done
 	fail "the package does not carry the app map the config names (usr/share/netryx/appmap.tsv)"
 grep -q 'Permission is hereby granted, free of charge' "$share/NOTICE" 2>/dev/null ||
 	fail "the package ships appmap.tsv without the v2fly MIT licence text in usr/share/netryx/NOTICE"
+
+# The binary carries other people's code: Go's runtime and golang.org/x, and the
+# page's libraries. Their licences ask for the text to travel with a binary, and
+# a library added later is named here before it ships.
+for t in "$here"/../package/netryx/licenses/*.txt; do
+	[ -f "$t" ] || fail "measured nothing: no licence texts in package/netryx/licenses"
+	line=$(grep -m1 '^Copyright' "$t")
+	grep -qF -- "$line" "$share/NOTICE" || fail "NOTICE lacks the licence of $(basename "$t" .txt), whose code is in the binary"
+	[ "$(sed 's/^/  /' "$t" | wc -l)" -le "$(wc -l <"$share/NOTICE")" ] || fail "NOTICE is shorter than the licence of $(basename "$t" .txt)"
+done
+libs=$(cd "$here/.." && { sed -n 's/^[[:space:]]*\(require \)\{0,1\}\([a-z0-9.]*\.[a-z]*\/[^ ]*\) v[0-9].*/\2/p' go.mod
+	sed -n '/"dependencies"/,/}/s/^[[:space:]]*"\([^"]*\)": *"[0-9^~].*/\1/p' web/package.json; })
+[ -n "$libs" ] || fail "measured nothing: no library read from go.mod and web/package.json"
+for l in $libs; do
+	grep -qF -- "$l" "$share/NOTICE" || fail "NOTICE does not name $l, whose code is in the binary"
+done
 
 # Modes come from build.sh, never from the builder's umask: a group-writable
 # binary on the router is one any member of its group can replace.

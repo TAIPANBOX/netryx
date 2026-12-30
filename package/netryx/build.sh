@@ -190,6 +190,23 @@ else
 	echo "no data files in $DATA: the console will show no countries and no apps"
 fi
 
+# The code of others that is compiled into the binary. Both licences ask for
+# their text to travel with it (scripts/package-sane.sh names what is missing).
+mkdir -p "$SHARE"
+{
+	echo
+	echo "Libraries compiled into /usr/sbin/netryx, and their licences."
+	echo
+	echo "Go's runtime and standard library, golang.org/x/net, golang.org/x/sys:"
+	echo
+	sed 's/^/  /' "$ROOT/package/netryx/licenses/go.txt"
+	echo
+	echo "preact (https://preactjs.com), in the console's page:"
+	echo
+	sed 's/^/  /' "$ROOT/package/netryx/licenses/preact.txt"
+} >>"$SHARE/NOTICE"
+chmod 0644 "$SHARE/NOTICE"
+
 # Every mode is set here, never left to the builder's umask (forge's 002
 # made the binary and every directory group-writable): directories and
 # executables 0755, everything else 0644.
