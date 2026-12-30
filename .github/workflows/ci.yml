@@ -130,3 +130,59 @@ jobs:
       # included.
       - name: the gates have teeth
         run: sh scripts/gates-have-teeth.sh
+
+  # The packages the feed serves (scripts/build-feed.sh takes them from a run on
+  # main and signs them on a workstation), built once every gate has passed.
+  # scripts/feed-common.sh reads the architectures from this matrix.
+  feed-packages:
+    name: feed package (${{ matrix.apk }})
+    needs: [go, mutants, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { apk: aarch64_cortex-a53 }
+          - { apk: aarch64_generic }
+          - { apk: arm_cortex-a7_neon-vfpv4 }
+          - { apk: x86_64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: the week the data is cached for
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >>"$GITHUB_OUTPUT"
+      - name: restore the data files
+        id: data
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data
+          key: netryx-data-${{ hashFiles('scripts/fetch-data.sh') }}-${{ steps.week.outputs.week }}
+      - name: fetch the data files
+        if: steps.data.outputs.cache-hit != 'true'
+        run: sh scripts/fetch-data.sh data
+      - name: the app table
+        run: |
+          go run ./tools/appmap -v2fly data/v2fly/data -catalog tools/appmap/catalog.tsv \
+            -brands data/simple-icons.json -o data/appmap.tsv -meta data/apps-meta.json
+      - name: the package
+        run: sh package/netryx/mkapk.sh ${{ matrix.apk }}
+      - name: the package is a package
+        run: sh scripts/package-sane.sh build/${{ matrix.apk }}/tree netryx-*.apk
+      # The git tree the package was built from, which build-feed.sh requires to be
+      # the tree it signs from: a pull request builds a merge commit, not its head.
+      - run: git rev-parse 'HEAD^{tree}' >source-tree
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: netryx-${{ matrix.apk }}
+          path: |
+            netryx-*.apk
+            source-tree

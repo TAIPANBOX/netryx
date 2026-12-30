@@ -342,6 +342,8 @@ does not come back into this file: `scripts/promises-are-indexed.sh` holds its s
 
 - A package is a package
 - The binary matches the architecture the package claims.
+- Every file and directory of the package belongs to root
+- The feed holds only what a feed is made of, under the key in `keys/`
 - History survives a sysupgrade
 - Removing the package removes the rules table, an upgrade never does
 - Removal takes the safe resolver's section away and commits nobody's dhcp changes
