@@ -125,28 +125,25 @@ On real routers and a lab, each figure with the command that produced it in
 
 ## Install
 
-netryx is a Go binary and one package for OpenWrt 25.12 (`apk`). It pulls in the kernel modules
-it needs (`kmod-nf-conntrack-netlink`, `kmod-nfnetlink-log`, `kmod-nft-bridge`) and `nftables`.
+OpenWrt 25.12 with `apk`, from the signed feed. On the router, as root:
 
-Build the package from this repository (Go 1.27, Node for the console page, Docker for `apk mkpkg`):
-
-```
-sh scripts/fetch-data.sh data               # address table, vendor list, v2fly lists, Simple Icons
-go run ./tools/appmap -v2fly data/v2fly/data -catalog tools/appmap/catalog.tsv \
-    -o data/appmap.tsv -meta data/apps-meta.json
-go run ./tools/iconpack -si data/simple-icons/icons -meta data/apps-meta.json \
-    -out internal/web/dist/icons
-sh package/netryx/build.sh aarch64_cortex-a53   # builds the console page, then the binary
-sh package/netryx/mkapk.sh aarch64_cortex-a53
-```
-
-Copy it to the router and install it:
-
-```
-apk add --allow-untrusted netryx-0.1.0-r1.apk
+```sh
+wget -O /etc/apk/keys/netryx.pem https://taipanbox.github.io/netryx/netryx.pem
+sha256sum /etc/apk/keys/netryx.pem
+# 7ecf4dcfa7d498b3ee5c5a23235c6829c6b0a2beee039b835978eea832c5fdd6
+echo "https://taipanbox.github.io/netryx/25.12/$(cat /etc/apk/arch)/packages.adb" \
+    >> /etc/apk/repositories.d/customfeeds.list
+apk update
+apk add netryx
 netryx check                                # asks the kernel whether this router can run it
 /etc/init.d/netryx start
 ```
+
+Stop if the sum differs. The package is about 11 MB to download and 28 MB on the router, and pulls in
+the kernel modules it needs (`kmod-nf-conntrack-netlink`, `kmod-nfnetlink-log`, `kmod-nft-bridge`) and
+`nftables`. The feed has `aarch64_cortex-a53` (GL.iNet Flint 2, Beryl AX and other Filogic routers),
+`aarch64_generic`, `arm_cortex-a7_neon-vfpv4` and `x86_64`; [docs/feed.md](docs/feed.md) says how it is
+signed and checked.
 
 `netryx check` dry-runs the exact ruleset through the kernel without touching the running
 firewall, reports the flow-offloading setting, and names what is missing by its cause.
@@ -209,8 +206,23 @@ Going back to an older netryx is not supported: an older binary reads a session 
 LuCI as one of its own, and its logout would then end the LuCI session too. Sign out of the
 console before downgrading.
 
-Architectures: `aarch64_cortex-a53`, `aarch64_generic`, `x86_64`, `arm_cortex-a7`/`a9` and `mips`
-build from the same script (`build.sh` maps the OpenWrt name to Go's).
+### Building it yourself
+
+For another architecture, or to change the code (Go 1.27, Node for the console page, Docker for
+`apk mkpkg`):
+
+```sh
+sh scripts/fetch-data.sh data               # address table, vendor list, v2fly lists, Simple Icons
+go run ./tools/appmap -v2fly data/v2fly/data -catalog tools/appmap/catalog.tsv \
+    -o data/appmap.tsv -meta data/apps-meta.json
+go run ./tools/iconpack -si data/simple-icons/icons -meta data/apps-meta.json \
+    -out internal/web/dist/icons
+sh package/netryx/mkapk.sh aarch64_cortex-a53   # the console page, the binary, the package
+```
+
+Copy the package to the router and `apk add --allow-untrusted netryx-0.1.0-r1.apk`: a package you
+built carries no signature. `arm_cortex-a9` and `mips` build from the same script (`build.sh` maps
+the OpenWrt name to Go's).
 
 ## Security
 
@@ -275,4 +287,5 @@ To report a vulnerability: [SECURITY.md](SECURITY.md).
 
 MIT, see [LICENSE](LICENSE). The data files a package carries come with their own licences in
 `/usr/share/netryx/NOTICE`: the address table from iptoasn.com (public domain), the IEEE vendor
-list, the v2fly domain list (MIT) and Simple Icons (CC0).
+list, the v2fly domain list (MIT) and Simple Icons (CC0), with those of the libraries in the binary (Go,
+preact).
