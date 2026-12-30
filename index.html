@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>netryx feed</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:2.5rem auto;padding:0 16px;color:#1d1d1f;background:#fff}
+code,pre{background:#f2f2f2;border-radius:3px}code{padding:.1rem .3rem}
+pre{padding:.8rem;overflow-x:auto;white-space:pre}h2{margin-top:2rem}
+@media (prefers-color-scheme: dark){body{color:#e8e8e8;background:#161616}code,pre{background:#262626}a{color:#8ab4f8}}
+</style>
+<h1>netryx</h1>
+<p>A signed apk feed for OpenWrt 25.12 with
+<a href="https://github.com/TAIPANBOX/netryx">netryx</a>: a home network console that runs on the router itself.
+Which device went where, what each app is, and rules, time limits and quarantine, with no cloud.</p>
+<p>Package: netryx 0.1.0-r1, built by <a href="https://github.com/TAIPANBOX/netryx/actions/runs/52762175909">CI run 52762175909</a>
+from commit <a href="https://github.com/TAIPANBOX/netryx/commit/f76247cd0ff9d0f45c6bc1957920633d3413d428">f76247c</a>.</p>
+
+<h2>Add the feed</h2>
+<p>On the router, as root. The first line trusts the key, the third adds the feed for the router's
+own architecture.</p>
+<pre>wget -O /etc/apk/keys/netryx.pem https://taipanbox.github.io/netryx/netryx.pem
+sha256sum /etc/apk/keys/netryx.pem
+echo "https://taipanbox.github.io/netryx/25.12/$(cat /etc/apk/arch)/packages.adb" &gt;&gt; /etc/apk/repositories.d/customfeeds.list
+
+apk update &amp;&amp; apk add netryx</pre>
+<p>The key's SHA-256, which <code>sha256sum</code> must print:</p>
+<pre>7ecf4dcfa7d498b3ee5c5a23235c6829c6b0a2beee039b835978eea832c5fdd6</pre>
+<p>The index and every package are signed with that key, so nothing above needs
+<code>--allow-untrusted</code>. Without the key apk drops the feed without a word and the package
+appears not to exist. After the install run
+<code>netryx check</code>, then start the service; the
+<a href="https://github.com/TAIPANBOX/netryx#install">README</a> goes on from there.</p>
+
+<h2>Architectures</h2>
+<ul><li><code>aarch64_cortex-a53</code>: has run on a GL.iNet Flint 2</li><li><code>aarch64_generic</code>: built and signed</li><li><code>arm_cortex-a7_neon-vfpv4</code>: built and signed</li><li><code>x86_64</code>: built and signed</li></ul>
+</html>
