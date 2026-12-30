@@ -4,7 +4,7 @@
 #   ./package/netryx/mkapk.sh aarch64_cortex-a53 [version]
 #
 # apk v3 is the only writer of this format and OpenWrt's own rootfs ships
-# apk-tools without mkpkg, so the writer comes from alpine:edge in a container.
+# apk-tools without mkpkg, so the writer comes from alpine in a container.
 # The same reasoning as hermes-openwrt, and the same container, so the estate
 # has one way of doing this rather than two.
 #
@@ -19,7 +19,8 @@ ARCH=${1:?$(usage)}
 VERSION=${2:-${NETRYX_VERSION:-0.1.0}}
 PKGREL=${PKGREL:-1}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-ALPINE=${ALPINE:-alpine:edge}
+# Pinned by digest: the packages and the feed's signatures are written by one known apk-tools.
+ALPINE=${ALPINE:-alpine@sha256:020dfcbaaf4cc1078bf2d9c7ba31a8466e334061dcd2f248001d68f79e52c000}
 OUT="netryx-$VERSION-r$PKGREL.apk"
 
 sh "$ROOT/package/netryx/build.sh" "$ARCH" "$VERSION" >/dev/null
@@ -102,7 +103,11 @@ chmod 0755 "$WORK/post-install" "$WORK/pre-deinstall" "$WORK/post-deinstall"
 # next line then runs as its own command. That produced a 281-byte "package"
 # that installed nothing, which is why the packaging scripts are built and
 # checked rather than read.
-docker run --rm -i -v "$WORK:/work" -w /work "$ALPINE" apk mkpkg \
+# The tree is copied inside the container and given to root there: apk mkpkg names
+# the owner of every entry after the ids it finds, and on a CI runner those are the
+# runner's, which alpine does not know and writes as nobody (scripts/apk-owners.sh).
+docker run --rm -i -v "$WORK:/work" -w /work "$ALPINE" sh -c \
+	'set -e; t=$(mktemp -d); cp -a /work/tree/. "$t/"; chown -R 0:0 "$t"; chmod 0755 "$t"; exec apk mkpkg --files "$t" "$@"' sh \
 	--info "name:netryx" \
 	--info "version:$VERSION-r$PKGREL" \
 	--info "arch:$ARCH" \
@@ -115,8 +120,10 @@ docker run --rm -i -v "$WORK:/work" -w /work "$ALPINE" apk mkpkg \
 	--script "post-upgrade:/work/post-install" \
 	--script "pre-deinstall:/work/pre-deinstall" \
 	--script "post-deinstall:/work/post-deinstall" \
-	--files /work/tree \
 	--output "/work/$OUT"
+
+docker run --rm -v "$WORK:/work:ro" "$ALPINE" apk adbdump "/work/$OUT" >"$WORK/adbdump.txt"
+sh "$ROOT/scripts/apk-owners.sh" "$WORK/adbdump.txt"
 
 cp "$WORK/$OUT" "$ROOT/$OUT"
 echo "$OUT  ($(du -h "$ROOT/$OUT" | cut -f1))"

@@ -9,6 +9,15 @@
   world-writable); and the file is not smaller than a quarter of the binary.
   (gate: `scripts/package-sane.sh`)
 - **The binary matches the architecture the package claims.** (gate: `scripts/elf-arch.sh`)
+- **Every file and directory of the package belongs to root**, whoever built it:
+  `mkapk.sh` packs a copy given to root inside the container and reads the
+  package back. (gate: `scripts/apk-owners.sh`, run by `mkapk.sh`, with its
+  cases in `scripts/gates-have-teeth.sh`)
+- **The feed holds only what a feed is made of, under the key in `keys/`**: per
+  architecture one index and one package, no stray file, no private key.
+  (gate: `scripts/gate-feed-tree.sh`, with its cases in
+  `scripts/gates-have-teeth.sh`; signatures: `scripts/gate-feed.sh` and
+  `scripts/teeth-feed.sh`, run by `scripts/publish-feed.sh`)
 - **History survives a sysupgrade**: the package lists `/etc/netryx/` in
   `/lib/upgrade/keep.d/netryx`. (gate: `scripts/package-sane.sh`)
 - **Removing the package removes the rules table, an upgrade never does**:

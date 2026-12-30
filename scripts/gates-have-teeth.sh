@@ -364,5 +364,61 @@ cmp -s cmd/netryx/console.go "$work/console.go.bak" && { echo "TOOTHLESS: the pl
 red "tls13-only, a TLS 1.2 floor" go test -count=1 -run 'TestTheConsoleRefusesATLS12Client' ./cmd/netryx
 cp "$work/console.go.bak" cmd/netryx/console.go
 
+# ---- gate: every entry of a package is root's ----------------------------------
+printf 'info:\n  name: netryx\npaths: # 1 items\n  - acl:\n      mode: 0755\n      user: root\n      group: root\n    files: # 1 items\n      - name: netryx\n        acl:\n          mode: 0755\n          user: root\n          group: root\n' >"$work/owners.txt"
+green "apk-owners, root's package" sh scripts/apk-owners.sh "$work/owners.txt"
+sed '$s/root/nobody/' "$work/owners.txt" >"$work/owners-bad.txt"
+red   "apk-owners, a file of group nobody" sh scripts/apk-owners.sh "$work/owners-bad.txt"
+sed 's/user: root/user: nobody/' "$work/owners.txt" >"$work/owners-bad.txt"
+red   "apk-owners, built by a user alpine does not know" sh scripts/apk-owners.sh "$work/owners-bad.txt"
+printf 'info:\n  name: netryx\n' >"$work/owners-bad.txt"
+red   "apk-owners, no entry measured" sh scripts/apk-owners.sh "$work/owners-bad.txt"
+
+# ---- gate: the feed holds what a feed is made of -------------------------------
+# A feed of the right shape with dummy bytes and a throwaway key is all
+# gate-feed-tree.sh reads. The signatures are gate-feed.sh's, whose teeth run
+# where the feed is signed (scripts/teeth-feed.sh). Each case gets a new copy.
+throwaway() { openssl ecparam -name prime256v1 -genkey -noout 2>/dev/null; }
+throwaway | openssl ec -pubout -out "$work/feedkey.pem" 2>/dev/null
+nfeed=0
+fakefeed() {
+	nfeed=$((nfeed + 1)); feed=$work/feed$nfeed; mkdir -p "$feed"
+	touch "$feed/.nojekyll"; echo page >"$feed/index.html"; cp "$work/feedkey.pem" "$feed/netryx.pem"
+	for a in $(sed -n 's/.* apk: \([a-z0-9_-]*\) }.*/\1/p' .github/workflows/ci.yml); do
+		mkdir -p "$feed/25.12/$a"
+		echo index >"$feed/25.12/$a/packages.adb"; echo pkg >"$feed/25.12/$a/netryx-0.1.0-r1.apk"
+	done
+}
+feedred() { # feedred <name> <text the output must hold>
+	if FEED="$feed" PUB_KEY="$work/feedkey.pem" sh scripts/gate-feed-tree.sh >"$work/out" 2>&1; then
+		echo "TOOTHLESS: feed tree, $1 stayed green on a planted fault"; fails=$((fails + 1))
+	elif ! grep -qF -- "$2" "$work/out"; then
+		echo "WRONG REASON: feed tree, $1:"; sed 's/^/    /' "$work/out"; fails=$((fails + 1))
+	else
+		echo "ok (red on fault): feed tree, $1"
+	fi
+	fakefeed
+}
+fakefeed
+green "feed tree, a feed" env FEED="$feed" PUB_KEY="$work/feedkey.pem" sh scripts/gate-feed-tree.sh
+touch "$feed/25.12/x86_64/.DS_Store"
+feedred "a .DS_Store" "FAIL check_only_feed_files: a .DS_Store"
+echo notes >"$feed/notes.txt"
+feedred "a stray file" "FAIL check_only_feed_files: files a feed does not carry"
+ln -s ../../index.html "$feed/25.12/x86_64/netryx-0.1.0-r2.apk"
+feedred "a symbolic link" "FAIL check_only_feed_files: symbolic links"
+mv "$feed/.nojekyll" "$work/nojekyll"
+feedred "no .nojekyll" "FAIL check_nojekyll"
+throwaway | openssl ec -pubout -out "$feed/netryx.pem" 2>/dev/null
+feedred "another key published" "FAIL check_published_key: the feed's netryx.pem is not"
+mv "$feed/25.12/x86_64" "$work/x86_64"
+feedred "an architecture missing" "FAIL check_architectures: architectures"
+echo pkg >"$feed/25.12/x86_64/netryx-0.1.0-r2.apk"
+feedred "two packages in one architecture" "FAIL check_architectures: x86_64 holds"
+throwaway >>"$feed/index.html"
+feedred "a private key in the feed" "FAIL check_no_private_key"
+feed=$work/no-such-feed
+feedred "no feed at all" "measured nothing"
+
 [ "$fails" -eq 0 ] || { echo "$fails gate(s) without teeth"; exit 1; }
 echo "every gate went red on its own fault and stayed green on a good tree"

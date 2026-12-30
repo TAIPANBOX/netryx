@@ -18,3 +18,10 @@ internal/web/dist/*
 
 # Finder view settings: a file macOS writes, never part of the project.
 .DS_Store
+
+# The feed scripts/build-feed.sh lays out and signs, and any key but the feed's
+# public one: its private half lives in the keychain of the Mac that signs.
+/feed-out/
+*.pem
+!keys/netryx.pem
+*.key
