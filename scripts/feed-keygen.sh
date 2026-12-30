@@ -15,6 +15,9 @@
 #            hands it to the signing container on standard input. It is never printed, never
 #            committed (.gitignore, and TestNoPrivateKeyCommittable fails if git would commit any
 #            private key), never uploaded and never a CI secret: see publish-feed.sh for why.
+#            It is stored with no trusted program (-T ""), so macOS asks the person at the Mac
+#            before every read, the read-back below included. Answer "Allow", never "Always
+#            Allow": that would let any process of this user read the key in silence.
 #
 # There is no revocation. If the private key leaks, a new public key does NOT undo it: every
 # router keeps the old one in /etc/apk/keys and trusts whatever it signs until a person deletes
@@ -44,7 +47,7 @@ case "$priv" in LS0tLS1CRUdJTi*) ;; *) echo "feed-keygen.sh: openssl did not pro
 printf '%s' "$priv" | base64 -D | "$OPENSSL" ec -pubout -out "$PUB.tmp" 2>/dev/null
 chmod 0644 "$PUB.tmp"
 
-printf 'add-generic-password -s "%s" -a "%s" -l "%s" -j "%s" -w "%s" "%s"\n' \
+printf 'add-generic-password -s "%s" -a "%s" -l "%s" -j "%s" -T "" -w "%s" "%s"\n' \
 	"$FEED_KEY_SERVICE" "$FEED_KEY_ACCOUNT" "netryx apk feed signing key" \
 	"base64 of a PEM EC private key on prime256v1; made by scripts/feed-keygen.sh, read by scripts/build-feed.sh" \
 	"$priv" "$FEED_KEYCHAIN" | security -i >/dev/null
