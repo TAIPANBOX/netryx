@@ -64,8 +64,8 @@ trap cleanup EXIT
 # every package in the repository forever; a router installs whatever the feed serves now, and the
 # source that produced it has its own history on main.
 git worktree add -q --detach "$WT"
-git -C "$WT" checkout -q --orphan _feed_publish
-git -C "$WT" rm -rq --cached . >/dev/null 2>&1 || true
+git_at "$WT" checkout -q --orphan _feed_publish
+git_at "$WT" rm -rq --cached . >/dev/null 2>&1 || true
 find "$WT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -R "$SITE/." "$WT/"
 # Finder writes .DS_Store into any folder it shows, at any moment; the gate passed a minute ago,
@@ -76,14 +76,14 @@ if find "$WT" -name .DS_Store ! -path "$WT/.git/*" -print | grep -q .; then
 fi
 [ -f "$WT/.nojekyll" ] || { echo "publish-feed.sh: no .nojekyll in the copy to publish; refusing" >&2; exit 1; }
 
-git -C "$WT" add -A
-git -C "$WT" commit -q -m "feed: netryx from CI run $FROM_CI, signed on a workstation, scripts at $PUBLISH_SHORT"
+git_at "$WT" add -A
+git_at "$WT" commit -q -m "feed: netryx from CI run $FROM_CI, signed on a workstation, scripts at $PUBLISH_SHORT"
 secretscan -C "$WT" tree HEAD
 # A pre-push hook that scans old..new needs the old gh-pages commit locally.
 git fetch -q origin gh-pages 2>/dev/null || true
 # Force, because the branch is replaced rather than extended. This is the one place a force push
 # is the correct operation and not a way out of a mistake.
-git -C "$WT" push -qf origin HEAD:gh-pages
+git_at "$WT" push -qf origin HEAD:gh-pages
 echo "==> pushed gh-pages"
 
 echo "==> GitHub Pages"

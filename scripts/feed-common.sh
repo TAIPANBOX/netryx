@@ -53,19 +53,25 @@ feed_tar() {
 	COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -C "$d" -cf - "$@"
 }
 
+# git_at <dir> <arguments...>: git in that tree and no other. git runs a hook with these variables set
+# to the repository being pushed, and -C alone does not clear them.
+git_at() {
+	env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -C "$@"
+}
+
 # require_main_tree: the working tree is clean and HEAD is origin/main, so what is signed and
 # published comes from main's own history. FEED_TRIAL=1 lifts the second half for a trial build of
 # a pull request, which is never published: publish-feed.sh builds again without it.
 require_main_tree() {
-	dirty=$(git -C "$ROOT" status --porcelain)
+	dirty=$(git_at "$ROOT" status --porcelain)
 	[ -z "$dirty" ] || {
 		echo "$1: the working tree is not clean; commit first:" >&2
 		echo "$dirty" >&2
 		exit 1
 	}
-	git -C "$ROOT" fetch -q origin main
-	head=$(git -C "$ROOT" rev-parse HEAD)
-	main=$(git -C "$ROOT" rev-parse origin/main)
+	git_at "$ROOT" fetch -q origin main
+	head=$(git_at "$ROOT" rev-parse HEAD)
+	main=$(git_at "$ROOT" rev-parse origin/main)
 	if [ "$head" != "$main" ]; then
 		if [ "${FEED_TRIAL:-0}" = 1 ]; then
 			echo "==> trial: HEAD $head is not origin/main $main; this build is never published"
