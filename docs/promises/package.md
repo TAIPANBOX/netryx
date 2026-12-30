@@ -54,7 +54,10 @@
   (not enforced by a gate: proven by hand, see the Task 9 report)
 - **The data files' licences travel with them**: `build.sh` writes
   `/usr/share/netryx/NOTICE` beside them and refuses to ship `appmap.tsv`
-  without the v2fly MIT licence text. (not enforced by a gate)
+  without the v2fly MIT licence text. The code compiled into the binary (Go,
+  golang.org/x, preact) has its licence there too, and a library of `go.mod` or
+  `web/package.json` that NOTICE does not name stops the package.
+  (gate: `scripts/package-sane.sh`, with its cases in `scripts/gates-have-teeth.sh`)
 - **An upgrade restarts what it upgrades.** apk runs `post-upgrade`, not
   `post-install`, when replacing a package. (not enforced: proven by hand on
   the Brume 2026-09-15, pid 9853 -> 9985)

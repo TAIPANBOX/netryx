@@ -133,6 +133,10 @@ if [ -d build/aarch64_cortex-a53/tree ] && ls build/aarch64_cortex-a53/*.apk >/d
 	sed -i.bak '/Permission is hereby granted/d' "$work/tree8/usr/share/netryx/NOTICE"
 	rm -f "$work/tree8/usr/share/netryx/NOTICE.bak"
 	red   "package-sane, app map without its licence" sh scripts/package-sane.sh "$work/tree8" "$real_pkg"
+	for plant in 's/The Go Authors/nobody/' 's/Jason Miller/nobody/' 's|golang.org/x/net|x|' 's/[Pp]react/x/g'; do
+		sed "$plant" "$real_tree/usr/share/netryx/NOTICE" >"$work/tree8/usr/share/netryx/NOTICE"
+		red   "package-sane, a library in the binary without its licence ($plant)" sh scripts/package-sane.sh "$work/tree8" "$real_pkg"
+	done
 	cp -R "$real_tree" "$work/tree9"
 	chmod 0775 "$work/tree9/usr/sbin/netryx"
 	red   "package-sane, group-writable binary" sh scripts/package-sane.sh "$work/tree9" "$real_pkg"
